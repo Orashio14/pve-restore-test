@@ -1,0 +1,25 @@
+name: real Proxmox VE
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils cloud-image-utils
+      - run: sudo chmod 666 /dev/kvm
+      - run: tests/e2e/run.sh "$RUNNER_TEMP/e2e"
+      - if: failure()
+        run: tail -100 "$RUNNER_TEMP/e2e/console.log"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence
+          path: ${{ runner.temp }}/e2e/evidence
+          if-no-files-found: ignore

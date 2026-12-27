@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly restore test for Proxmox VE backups
+
+[Timer]
+# Choose a quiet time that does not collide with your backup jobs, see README
+OnCalendar=Sat *-*-* 10:00:00
+Persistent=false
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

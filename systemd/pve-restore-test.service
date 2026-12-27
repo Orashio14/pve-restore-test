@@ -1,0 +1,23 @@
+[Unit]
+Description=Restore test for Proxmox VE backups
+Documentation=file:/usr/local/share/doc/pve-restore-test/README.md
+# Real runs only happen if this file exists
+ConditionPathExists=/etc/pve-restore-test/enabled
+After=pve-guests.service remote-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pve-restore-test
+# If the program was killed, stop and remove its copy nevertheless
+ExecStopPost=/usr/local/sbin/pve-restore-test --cleanup
+Nice=15
+IOSchedulingClass=idle
+CPUWeight=20
+# Only the program and its helpers; the copy itself runs in a scope of its own
+MemoryHigh=1G
+OOMScoreAdjust=800
+# TERM only goes to the program itself: it aborts the test and removes the copy
+KillMode=mixed
+# The program limits its own run time (max_runtime_minutes)
+TimeoutStartSec=infinity
+TimeoutStopSec=30min

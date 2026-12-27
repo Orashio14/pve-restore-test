@@ -1,0 +1,71 @@
+# Configuration of pve-restore-test. Copy to /etc/pve-restore-test/config.toml and adapt.
+# Afterwards run `pve-restore-test --dry-run`: it only reads and shows what a real run would do.
+
+# Where your vzdump files are (a storage ID from Datacenter -> Storage; not a Proxmox Backup Server).
+backup_storage = "local"
+
+# Where the disposable copy may be created, in order of preference. Only LVM-thin is supported.
+target_storages = ["local-lvm"]
+
+# IDs reserved for the copy. Never use them for your own guests. At most 20.
+test_ids = [9940, 9949]
+
+# The copy's network cards are attached to this bridge, but always with the link down.
+bridge = "vmbr0"
+
+# Memory of the copy, and what must remain available on the host. With less memory the disks are checked,
+# but the copy is not started ("limited" test).
+copy_memory_mb = 1536
+host_reserve_mb = 1024
+
+# The thin pool must stay below this even if every block of the copy were written.
+max_pool_percent = 80
+
+# Restore speed limit, and the speed you really get (only used to estimate whether the time is sufficient).
+restore_limit_mib_s = 120
+restore_speed_mb_s = 60
+
+# A run ends after this time, including waiting. At most 30 more minutes are used for removing the copy.
+max_runtime_minutes = 90
+
+# The guest agent of the copy must answer within this time. It needs longer to boot than the original,
+# because it runs with low priority and many systems wait up to two minutes for the unplugged network.
+boot_timeout_minutes = 10
+
+# Local times at which the copy must be gone, for example the start of your backup jobs.
+blackout_times = ["02:00", "21:00"]
+
+# Services that must not overlap with a test. A run waits for them, but not longer than max_wait_minutes.
+# All of them have to exist on this host.
+wait_for_services = []
+max_wait_minutes = 60
+
+# If one of these timers is due during the test, the run is skipped.
+avoid_timers = []
+
+# Age of the newest backup that counts as a failure, and when --status calls a guest overdue.
+max_backup_age_days = 3
+max_days_without_success = 63
+max_days_without_full_test = 182
+
+# How far count_* values of a check script may be from those of the live VM (see compare_with_live).
+count_tolerance_percent = 20
+
+
+# One table per VM. The one whose last test is the longest ago is next; ties are resolved by the order here.
+[guests.101]
+# These have to exist on one of the disks: file (not empty), dir (not empty), sqlite (integrity check).
+# Paths are relative to the filesystem they are on. Symbolic links that leave the filesystem do not count.
+expect = [
+  "file:etc/fstab",
+  "dir:opt/app/data",
+  "sqlite:opt/app/app.db",
+]
+# This many ext2/3/4 filesystems must be found. Use 0 for guests without any, such as Windows.
+min_filesystems = 1
+# Optional: script that is run inside the booted copy by the QEMU guest agent (which has to be installed).
+check = "/etc/pve-restore-test/checks/docker.sh"
+# Optional: also run the script in the live VM and compare all count_* values. The script must only read!
+compare_with_live = false
+
+[guests.102]
